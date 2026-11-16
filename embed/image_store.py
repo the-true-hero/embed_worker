@@ -5,15 +5,22 @@ import boto3
 from botocore.config import Config
 from botocore.exceptions import ClientError
 
+_CLIENT=None
+_BUCKET=None
+
 ID = re.compile(r'^[0-9a-f]{64}$')
 
 def client():
+    global _CLIENT,_BUCKET
     endpoint = os.environ.get('S3_ENDPOINT_URL')
     bucket = os.environ.get('S3_BUCKET')
     if not endpoint or not bucket:
         raise RuntimeError('S3_ENDPOINT_URL and S3_BUCKET must be configured')
-    return boto3.client('s3', endpoint_url=endpoint, region_name=os.environ.get('S3_REGION', 'us-east-1'),
-                        config=Config(s3={'addressing_style':'path'}, retries={'max_attempts': 3})), bucket
+    if _CLIENT is None or _BUCKET!=bucket:
+        _CLIENT=boto3.client('s3', endpoint_url=endpoint, region_name=os.environ.get('S3_REGION','us-east-1'),
+                             config=Config(s3={'addressing_style':'path'},retries={'max_attempts':3},max_pool_connections=128))
+        _BUCKET=bucket
+    return _CLIENT,bucket
 
 def key(image_id):
     if not ID.fullmatch(image_id): raise ValueError('invalid image id')
