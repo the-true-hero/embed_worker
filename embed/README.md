@@ -1,2 +1,24 @@
 # SSCD Embed
-独立特征 API 与 GPU 推理 worker 镜像。队列通过共享持久卷连接 API 和 worker；图片处理时从 S3 兼容存储读取。
+
+该目录提供独立的 GPU worker，webapp 通过自己的 `webapp.app.feature_client.FeatureClient` 直接提交 Redis 任务。图片由 worker 从 S3 兼容存储读取，任务通过 Redis Streams 分发。
+
+| 文件 | 职责 | 启动方式 |
+| --- | --- | --- |
+| `worker.py` | 消费任务、下载并校验图片、合并并发请求、调用推理模块 | Compose 的 `embed-worker` 服务运行 `python -m embed.worker` |
+| `inference.py` | 加载 TorchScript、图片预处理、批量模型计算 | 由 worker 导入 |
+| `config.py` | 环境配置、预处理版本标识 | 由上述模块导入 |
+
+一次请求的调用顺序为：webapp → Redis Stream → GPU worker → 推理模块 → Redis 结果和完成事件。没有 embed HTTP API。共享协议位于 `shared/sscd/features.py`，提交方和 worker 都会校验请求。模型标识、预处理策略和维度由 worker 随 Redis 心跳发布，webapp 只接受存活且配置一致的 GPU worker。
+
+worker 通过自己的 `sscd.storage.S3` 实例读取图片，并在任务排空后关闭连接池。worker 使用有界解码池、预取和 CUDA streams 重叠执行。共享队列及生命周期见 [工程说明](../docs/ARCHITECTURE.md)。
+
+GPU worker 由 Docker Compose 常驻管理，配置 `restart: unless-stopped`。先安装 NVIDIA Container Toolkit，在 `.env` 中通过 `EMBED_GPU_DEVICE` 选择 GPU。运行 `bash start_services.sh` 后，`docker compose ps embed-worker` 可查看状态，`docker compose logs -f embed-worker` 可查看日志。模型推理不在宿主机 Python 中运行。
+
+
+## 预处理策略
+
+通过 `.env` 中的 `SSCD_PREPROCESSING` 选择 `small_288`（默认）、`square_288` 或 `square_320`。worker 将策略写入 Redis 元数据，webapp 的 `/api/metrics` 会返回该策略；策略也会参与 `model_id`。默认策略保留现有标识，已有图库无需变更。
+
+修改后运行 `bash start_services.sh`，或重建/重启 `embed-worker` 和 `webapp`。切换策略后需要重新为图库生成对应版本的向量；旧向量保留其原模型标识，不会被新策略复用。
+
+任务运行时由 `TaskProducer`（Redis 连接及结果客户端）与 `TaskConsumer`（执行、续租和恢复）组成。worker 显式调用消费者的 `start()`，退出时先排空消费者，再关闭 Redis 和 S3 连接。

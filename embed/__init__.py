@@ -1,0 +1,1 @@
+"""SSCD embed package."""
