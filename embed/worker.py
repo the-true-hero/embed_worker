@@ -13,11 +13,11 @@ import time
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 
-from sscd.features import FeatureMetadata, InferenceRequest
-from sscd.storage import S3Client
-from sscd.task_queue.consumer import TaskConsumer
-from sscd.task_queue.producer import TaskProducer
-from sscd.telemetry import DeviceMetricsCollector
+from truehero.features import FeatureMetadata, InferenceRequest
+from truehero.storage import S3Client
+from truehero.task_queue.consumer import TaskConsumer
+from truehero.task_queue.producer import TaskProducer
+from truehero.telemetry import DeviceMetricsCollector
 
 from embed.config import settings
 from embed.inference import DEVICE, MODEL, MODEL_ID, embedding_batch

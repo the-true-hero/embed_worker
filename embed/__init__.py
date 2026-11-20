@@ -1,1 +1,1 @@
-"""SSCD embed package."""
+"""truehero embed package."""

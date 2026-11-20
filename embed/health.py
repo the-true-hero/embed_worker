@@ -8,7 +8,7 @@ import time
 from typing import Optional
 
 import redis
-from sscd.settings import QueueSettings
+from truehero.settings import QueueSettings, queue_key_prefix
 
 from embed.config import settings
 
@@ -18,7 +18,7 @@ def worker_is_alive(
 ) -> bool:
     hostname = hostname or socket.gethostname()
     now = time.time() if now is None else now
-    for raw in client.hvals(f"sscd:{settings.queue_name}:workers"):
+    for raw in client.hvals(f"{queue_key_prefix(settings.queue_name)}:workers"):
         worker = json.loads(raw)
         if (
             worker.get("host") == hostname

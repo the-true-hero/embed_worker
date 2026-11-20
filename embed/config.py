@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from sscd.settings import boolean, integer, text
+from truehero.settings import boolean, integer, text
 
 from embed.preprocessing import PreprocessingPolicy
 
@@ -24,28 +24,28 @@ class Settings:
 
 
 def load_settings() -> Settings:
-    value = text("SSCD_PREPROCESSING", "small_288")
+    value = text("TRUEHERO_PREPROCESSING", "small_288")
     try:
         policy = PreprocessingPolicy(value)
     except ValueError as exc:
         choices = ", ".join(item.value for item in PreprocessingPolicy)
-        raise ValueError(f"SSCD_PREPROCESSING must be one of: {choices}") from exc
+        raise ValueError(f"TRUEHERO_PREPROCESSING must be one of: {choices}") from exc
     return Settings(
         preprocessing=policy,
         queue_name=text("FEATURE_QUEUE_NAME", "features"),
         model_path=Path(
             text(
-                "SSCD_MODEL",
+                "TRUEHERO_MODEL",
                 str(Path(__file__).with_name("sscd_disc_mixup.torchscript.pt")),
             )
         ),
-        device=text("SSCD_DEVICE", "auto"),
-        torch_threads=integer("SSCD_TORCH_THREADS", 1, minimum=1),
-        optimize_inference=boolean("SSCD_OPTIMIZE_INFERENCE", True),
-        prepare_workers=max(1, integer("SSCD_PREPROCESS_WORKERS", 8)),
-        prefetch=max(1, integer("SSCD_PREFETCH", 16)),
-        max_batch=max(1, integer("SSCD_INFERENCE_BATCH", 8)),
-        inference_concurrency=max(1, integer("SSCD_INFERENCE_CONCURRENCY", 8)),
+        device=text("TRUEHERO_DEVICE", "auto"),
+        torch_threads=integer("TRUEHERO_TORCH_THREADS", 1, minimum=1),
+        optimize_inference=boolean("TRUEHERO_OPTIMIZE_INFERENCE", True),
+        prepare_workers=max(1, integer("TRUEHERO_PREPROCESS_WORKERS", 8)),
+        prefetch=max(1, integer("TRUEHERO_PREFETCH", 16)),
+        max_batch=max(1, integer("TRUEHERO_INFERENCE_BATCH", 8)),
+        inference_concurrency=max(1, integer("TRUEHERO_INFERENCE_CONCURRENCY", 8)),
         task_concurrency=max(1, integer("FEATURE_TASK_CONCURRENCY", 16)),
     )
 
