@@ -4,6 +4,6 @@ COPY requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt
 COPY embed/*.py ./embed/
 COPY embed/sscd_disc_mixup.torchscript.pt ./embed/
-COPY shared/truehero/ ./truehero/
+COPY --from=utils-src /truehero/ ./truehero/
 ENV PYTHONUNBUFFERED=1 PYTHONPATH=/app TRUEHERO_MODEL=/app/embed/sscd_disc_mixup.torchscript.pt
 CMD ["python", "-m", "embed.worker"]

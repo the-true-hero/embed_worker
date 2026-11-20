@@ -8,7 +8,7 @@
 | `embed/inference.py` | 加载 TorchScript、图片预处理、批量模型计算 | 由 worker 导入 |
 | `embed/config.py` | 环境配置、预处理版本标识 | 由上述模块导入 |
 
-一次请求的调用顺序为：webapp → Redis Stream → GPU worker → 推理模块 → Redis 结果和完成事件。没有 embed HTTP API。共享协议位于 `shared/truehero/features.py`，提交方和 worker 都会校验请求。模型标识、预处理策略和维度由 worker 随 Redis 心跳发布，webapp 只接受存活且配置一致的 GPU worker。
+一次请求的调用顺序为：webapp → Redis Stream → GPU worker → 推理模块 → Redis 结果和完成事件。没有 embed HTTP API。共享协议位于 [utils 的推理协议](../utils/truehero/features.py)，提交方和 worker 都会校验请求。模型标识、预处理策略和维度由 worker 随 Redis 心跳发布，webapp 只接受存活且配置一致的 GPU worker。
 
 worker 通过自己的 `truehero.storage.S3` 实例读取图片，并在任务排空后关闭连接池。worker 使用有界解码池、预取和 CUDA streams 重叠执行。共享队列及生命周期见 [工程说明](../webapp/docs/ARCHITECTURE.md)。
 
@@ -25,4 +25,4 @@ GPU worker 由 Docker Compose 常驻管理，配置 `restart: unless-stopped`。
 
 ## 独立构建
 
-将 SSCD 的 `sscd_disc_mixup.torchscript.pt` 放在本仓库的 `embed/` 下，然后在仓库根目录运行 `docker build -t truehero-embed:1.0 .`。独立运行镜像时，需接入与 webapp 相同的 Redis 和 S3，设置相同的 `REDIS_KEY_PREFIX` 和 `FEATURE_QUEUE_NAME`，并将 NVIDIA GPU 暴露给容器。
+将 SSCD 的 `sscd_disc_mixup.torchscript.pt` 放在本仓库的 `embed/` 下，将 `utils` 仓库放在同级目录，然后在仓库根目录运行 `docker build --build-context utils-src=../utils -t truehero-embed:1.0 .`。独立运行镜像时，需接入与 webapp 相同的 Redis 和 S3，设置相同的 `REDIS_KEY_PREFIX` 和 `FEATURE_QUEUE_NAME`，并将 NVIDIA GPU 暴露给容器。

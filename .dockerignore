@@ -3,8 +3,3 @@
 !embed/
 !embed/*.py
 !embed/sscd_disc_mixup.torchscript.pt
-!shared/
-!shared/truehero/
-!shared/truehero/*.py
-!shared/truehero/task_queue/
-!shared/truehero/task_queue/*.py
