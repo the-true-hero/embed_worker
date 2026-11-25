@@ -2,4 +2,4 @@
 !requirements.txt
 !embed/
 !embed/*.py
-!embed/sscd_disc_mixup.torchscript.pt
+!embed/all-layers-b4096-linear-projection-optimized.torchscript.pt

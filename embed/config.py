@@ -36,7 +36,11 @@ def load_settings() -> Settings:
         model_path=Path(
             text(
                 "MODEL",
-                str(Path(__file__).with_name("sscd_disc_mixup.torchscript.pt")),
+                str(
+                    Path(__file__).with_name(
+                        "all-layers-b4096-linear-projection-optimized.torchscript.pt"
+                    )
+                ),
             )
         ),
         device=text("DEVICE", "auto"),

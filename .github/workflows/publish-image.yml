@@ -36,11 +36,14 @@ jobs:
       - name: Download and verify SSCD model
         shell: bash
         working-directory: service
+        env:
+          MODEL_URL: ${{ vars.MODEL_URL }}
         run: |
-          curl --fail --location --retry 3 --output embed/sscd_disc_mixup.torchscript.pt \
-            https://dl.fbaipublicfiles.com/sscd-copy-detection/sscd_disc_mixup.torchscript.pt
+          test -n "$MODEL_URL"
+          curl --fail --location --retry 3 --output embed/all-layers-b4096-linear-projection-optimized.torchscript.pt \
+            "$MODEL_URL"
           sha256sum --check <<'EOF'
-          9f26bd4c848cc19b73d2ae92eea6e04886f61a7b764ceb7a13aeee62e6a6db56  embed/sscd_disc_mixup.torchscript.pt
+          8aa6675ad06bade16ef5eb2bfd5a1a924616f5cc48d2106364fb445e53755dd7  embed/all-layers-b4096-linear-projection-optimized.torchscript.pt
           EOF
 
       - name: Set up Docker Buildx

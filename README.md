@@ -2,7 +2,7 @@
 
 为 truehero 提供图片特征提取服务。
 
-使用 [sscd-copy-detection](https://github.com/facebookresearch/sscd-copy-detection) 模型提取图片特征向量，默认使用[sscd_disc_mixup](https://dl.fbaipublicfiles.com/sscd-copy-detection/sscd_disc_mixup.torchscript.pt)
+使用微调后的 [sscd-copy-detection](https://github.com/facebookresearch/sscd-copy-detection) 模型提取图片特征向量，默认使用 `all-layers-b4096-linear-projection-optimized.torchscript.pt`（无需额外的中心化或 PCA 白化后处理）。
 
 准备有 `small_288`、`square_288` 和 `square_320` 三种图片预处理方式，默认为 `small_288` 保留图片长宽比信息。
 
