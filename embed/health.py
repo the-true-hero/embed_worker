@@ -20,9 +20,10 @@ def worker_is_alive(
     now = time.time() if now is None else now
     for raw in client.hvals(f"{queue_key_prefix(settings.queue_name)}:workers"):
         worker = json.loads(raw)
+        device = str(worker.get("device", ""))
         if (
             worker.get("host") == hostname
-            and str(worker.get("device", "")).startswith("cuda")
+            and (device == "cpu" or device.startswith("cuda"))
             and now - float(worker.get("heartbeat", 0)) <= 15
         ):
             return True

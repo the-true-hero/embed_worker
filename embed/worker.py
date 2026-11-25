@@ -1,6 +1,6 @@
 """Redis task consumer: download images and dispatch GPU inference.
 
-Run this process in the embed-worker GPU container. Model computation lives in inference.py;
+Run this process in the embed-worker container. Model computation lives in inference.py;
 task submission and completion notifications use Redis Streams.
 """
 
@@ -11,9 +11,11 @@ import signal
 import threading
 import time
 from concurrent.futures import Future, ThreadPoolExecutor
+from dataclasses import replace
 from typing import Any
 
 from truehero.features import FeatureMetadata, InferenceRequest
+from truehero.settings import QueueSettings
 from truehero.storage import S3Client
 from truehero.task_queue.consumer import TaskConsumer
 from truehero.task_queue.producer import TaskProducer
@@ -91,7 +93,7 @@ def handle_inference_task(kind: str, payload: bytes) -> dict[str, Any]:
         raise ValueError("unsupported feature task: " + kind)
     request = InferenceRequest.model_validate_json(payload)
     if request.model_id != MODEL_ID:
-        raise ValueError("requested model does not match GPU worker")
+        raise ValueError("requested model does not match feature worker")
     return {
         "model_id": MODEL_ID,
         "items": infer_images([item.model_dump() for item in request.items]),
@@ -99,9 +101,10 @@ def handle_inference_task(kind: str, payload: bytes) -> dict[str, Any]:
 
 
 def main() -> None:
-    """Run Redis consumers in this GPU worker process."""
+    """Run Redis consumers in this feature worker process."""
     print("feature worker ready", "model=" + str(MODEL), "device=" + DEVICE, flush=True)
-    queue = TaskProducer(QUEUE_NAME)
+    connection = replace(QueueSettings.from_env(), device=DEVICE)
+    queue = TaskProducer(QUEUE_NAME, connection=connection)
     consumer = TaskConsumer(
         queue,
         handle_inference_task,

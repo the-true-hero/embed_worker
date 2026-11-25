@@ -1,4 +1,4 @@
-"""Inference task deduplication without loading a GPU model."""
+"""Inference worker protocol checks without loading a model."""
 
 import hashlib
 import importlib
@@ -70,11 +70,15 @@ class InferenceTests(unittest.TestCase):
         import subprocess
 
         code = """
+import os
 import sys
 from types import SimpleNamespace
+os.environ['REDIS_URL'] = 'redis://localhost:6379/0'
+os.environ['DEVICE'] = 'auto'
 sys.modules["embed.inference"] = SimpleNamespace(DEVICE="cuda:0", MODEL="test", MODEL_ID="test", embedding_batch=None)
 class Queue:
     def __init__(self, *args, **kwargs):
+        assert kwargs['connection'].device == 'cuda:0'
         print("queue ready", flush=True)
     def close(self):
         print("queue closed", flush=True)
@@ -110,7 +114,7 @@ worker.main()
                 process.kill()
                 process.communicate()
 
-    def test_worker_health_requires_its_own_fresh_cuda_heartbeat(self):
+    def test_worker_health_accepts_its_own_fresh_cpu_or_cuda_heartbeat(self):
         import json
         from unittest.mock import Mock
 
@@ -127,6 +131,10 @@ worker.main()
         self.assertFalse(worker_is_alive(client, hostname="self", now=100))
         client.hvals.return_value = [
             json.dumps({"host": "self", "device": "cpu", "heartbeat": 100})
+        ]
+        self.assertTrue(worker_is_alive(client, hostname="self", now=100))
+        client.hvals.return_value = [
+            json.dumps({"host": "self", "device": "auto", "heartbeat": 100})
         ]
         self.assertFalse(worker_is_alive(client, hostname="self", now=100))
         client.hvals.return_value = [
